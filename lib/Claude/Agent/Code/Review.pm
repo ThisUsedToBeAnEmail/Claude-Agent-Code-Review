@@ -183,8 +183,10 @@ async sub review_files {
         );
         $filtered_count = scalar(@original) - scalar(@filtered);
         if ($filtered_count > 0) {
+            # Regenerate summary with filtered issues
+            my $new_summary = Claude::Agent::Code::Review::Report->generate_summary(\@filtered);
             $report = Claude::Agent::Code::Review::Report->new(
-                summary => $report->summary,
+                summary => $new_summary,
                 issues  => \@filtered,
                 metrics => $report->metrics,
             );
@@ -595,8 +597,12 @@ sub _build_report {
         $metrics->{issues_invalid_values} = $invalid_values_count;
     }
 
+    # Generate clean, deterministic summary from actual issues
+    # This replaces the AI-generated summary which can be inconsistent
+    my $summary = Claude::Agent::Code::Review::Report->generate_summary(\@issues);
+
     return Claude::Agent::Code::Review::Report->new(
-        summary => $data->{summary} // 'Review completed',
+        summary => $summary,
         issues  => \@issues,
         metrics => $metrics,
     );

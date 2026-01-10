@@ -108,6 +108,68 @@ sub issue_count {
     return scalar @{$self->issues};
 }
 
+=head2 generate_summary
+
+Generates a clean, deterministic summary from issues.
+This is preferred over AI-generated summaries which can be inconsistent.
+
+Can be called as instance method or class method:
+
+    my $summary = $report->generate_summary;
+    my $summary = Claude::Agent::Code::Review::Report->generate_summary(\@issues);
+
+=cut
+
+sub generate_summary {
+    my ($self_or_class, $issues_ref) = @_;
+
+    # Handle both instance and class method calls
+    my @issues;
+    if (ref($self_or_class) && $self_or_class->isa(__PACKAGE__)) {
+        # Instance method
+        @issues = @{$self_or_class->issues};
+    } else {
+        # Class method with issues arrayref
+        @issues = @{$issues_ref // []};
+    }
+
+    my $total = scalar @issues;
+    return "No issues found." unless $total > 0;
+
+    # Group by severity
+    my %by_sev;
+    for my $issue (@issues) {
+        push @{$by_sev{$issue->severity} //= []}, $issue;
+    }
+
+    # Group by category
+    my %by_cat;
+    for my $issue (@issues) {
+        push @{$by_cat{$issue->category} //= []}, $issue;
+    }
+
+    # Build severity breakdown
+    my @sev_parts;
+    for my $sev (qw(critical high medium low info)) {
+        my $count = scalar(@{$by_sev{$sev} // []});
+        push @sev_parts, "$count $sev" if $count > 0;
+    }
+
+    # Build category breakdown
+    my @cat_parts;
+    for my $cat (qw(security bugs performance maintainability style)) {
+        my $count = scalar(@{$by_cat{$cat} // []});
+        push @cat_parts, "$count $cat" if $count > 0;
+    }
+
+    my $summary = "Found $total issue" . ($total == 1 ? '' : 's');
+    $summary .= ": " . join(", ", @sev_parts) if @sev_parts;
+    $summary .= " (" . join(", ", @cat_parts) . ")" if @cat_parts;
+    $summary .= ".";
+
+    return $summary;
+}
+
 =head2 issues_by_category
 
 Returns a hashref grouping issues by category.
