@@ -20,6 +20,11 @@ README
 t/00-load.t
 t/01-basic.t
 t/02-tools.t
+t/03-filter.t
+t/04-report.t
+t/05-perlcritic.t
+t/06-internals.t
+t/07-issue.t
 t/manifest.t
 t/pod-coverage.t
 t/pod.t
